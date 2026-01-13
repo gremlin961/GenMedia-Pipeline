@@ -14,8 +14,17 @@ mock_client = MagicMock()
 mock_genai.Client.return_value = mock_client
 
 # Mock generating images/videos results
-mock_client.models.generate_images.return_value.generated_images = [MagicMock()]
-mock_client.models.generate_content.return_value.candidates = [MagicMock()]
+# Mock generating images/videos results
+mock_client.models.generate_images.return_value.generated_images = [MagicMock(image=MagicMock(image_bytes=b"fake_image_bytes"))]
+
+# Mock generate_content for Gemini 3 (Image)
+mock_part = MagicMock()
+mock_part.inline_data.data = b"fake_gemini_image_bytes"
+mock_part.inline_data.mime_type = "image/png"
+mock_candidate = MagicMock()
+mock_candidate.content.parts = [mock_part]
+mock_client.models.generate_content.return_value.candidates = [mock_candidate]
+
 mock_client.models.generate_videos.return_value = MagicMock()
 # Mock video uri
 mock_client.models.generate_videos.return_value.result.generated_videos = [MagicMock(video=MagicMock(uri="gs://mock-bucket/video.mp4"))]

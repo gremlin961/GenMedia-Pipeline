@@ -220,3 +220,62 @@ async def generate_video_veo_3(image_path: str, prompt: str, output_gcs_uri: str
     except Exception as e:
         print(f"Error producing video with Veo 3: {e}")
         return f"ERROR: {str(e)}"
+
+async def edit_image_gemini_3(prompt: str, image_uri: str, tool_context: ToolContext) -> str:
+    """
+    Edits an existing image using Gemini 3 Pro Image (Preview) in Global region.
+    
+    Args:
+        prompt: The editing instruction (e.g., "Make the background blue").
+        image_uri: The GCS URI of the source image to edit.
+        tool_context: The adk tool context.
+        
+    Returns:
+        The URI of the edited image (saved as a new version).
+    """
+    print(f"\n[Gemini 3 Pro Image (Global)] Editing image {image_uri} with prompt:\n{prompt[:100]}...")
+    
+    try:
+        # Initialize a client in the "global" location for this specific request
+        global_client = genai.Client(location="global")
+        
+        # Prepare content: Text instruction + Source Image
+        response = await asyncio.to_thread(
+            global_client.models.generate_content,
+            model="gemini-3-pro-image-preview",
+            contents=[
+                types.Part.from_uri(file_uri=image_uri, mime_type="image/png"),
+                prompt
+            ],
+            config=GenerateContentConfig(
+                response_modalities=[Modality.IMAGE],
+            )
+        )
+        
+        # Extract image from candidates
+        if response.candidates and response.candidates[0].content.parts:
+            for part in response.candidates[0].content.parts:
+                if part.inline_data:
+                    image_bytes = part.inline_data.data
+                    
+                    # Parse filename from the input URI to create a new version of the SAME file
+                    filename = f"edited_{uuid.uuid4()}.png" # Fallback
+                    parts = image_uri.split('/')
+                    for p in reversed(parts):
+                        if p.lower().endswith('.png'):
+                            filename = p
+                            break
+                    
+                    # Extract session_id from context
+                    session_id = tool_context.session.id if tool_context and tool_context.session else None
+                    
+                    uri = await _save_to_artifact_service(image_bytes, "image/png", filename, session_id=session_id)
+                    print(f"Created edited image version: {uri}")
+                    return uri
+        
+        print("No edited images generated.")
+        return "ERROR_NO_EDITED_IMAGE"
+
+    except Exception as e:
+        print(f"Error editing image with Gemini 3: {e}")
+        return f"ERROR: {str(e)}"

@@ -22,6 +22,7 @@ The **GenMeida Pipeline** is a multi-agent system built on the **Google Agent De
 | `backend/main.py` | Entry Point | Initializes agents, `InMemoryRunner`, and `GcsArtifactService`. **Critical**: Explicitly creates sessions and overrides artifact service on runner. |
 | `backend/creative_agent/agent.py` | Orchestrator Agent | Managing the creative lifecycle. Defines the `LlmAgent` and tools for sub-agents. |
 | `backend/image_agent/agent.py` | Image Specialist | Prompts Imagen 4 Ultra. Contains `generate_image` tool wrappers. |
+| `backend/image_editor_agent/agent.py` | Image Editor | Multi-turn editing using Gemini 3 Pro (Global). Contains `edit_image` tool. |
 | `backend/video_agent/agent.py` | Video Specialist | Prompts Veo 3. Contains `generate_video` tool wrappers. |
 | `backend/review_agent/agent.py` | Quality Gate | Reviews assets. **Critical**: Uses `load_artifacts` tool to visually inspect GCS contents. |
 | `backend/tools/media_tools.py` | Tool Implementation | interacting with `google-genai` SDK. Handles GCS I/O via `ArtifactService`. |
